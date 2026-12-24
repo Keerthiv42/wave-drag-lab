@@ -1,0 +1,1564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Supersonic Wave Drag Lab — 2D Double-Wedge Airfoil Study</title>
+  <style>
+    /* =====================================================================
+       DESIGN TOKENS & ACCESSIBLE ACADEMIC LIGHT THEME (ZERO EXTERNAL DEPS)
+       ===================================================================== */
+    :root {
+      --bg: #f7f9fc;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --ink: #0f172a;
+      --ink-secondary: #334155;
+      --ink-muted: #475569;
+      --border: #cbd5e1;
+      --border-strong: #94a3b8;
+      --blue: #1d4ed8;          /* Wave Drag / Primary Accent */
+      --blue-hover: #1e40af;
+      --blue-soft: #dbeafe;
+      --emerald: #059669;       /* Optimal / Recommended / Stiffness */
+      --emerald-soft: #d1fae5;
+      --amber: #b45309;         /* Caution / Nonlinear Zone */
+      --amber-soft: #fef3c7;
+      --crimson: #b91c1c;       /* High Drag / Detached Shock */
+      --crimson-soft: #fee2e2;
+      --focus-ring: #1d4ed8;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 4px 14px rgba(15, 23, 42, 0.08);
+      --font-scale: 1;
+    }
+
+    body.high-contrast {
+      --bg: #ffffff;
+      --surface: #ffffff;
+      --surface-alt: #f1f1f1;
+      --ink: #000000;
+      --ink-secondary: #000000;
+      --ink-muted: #111111;
+      --border: #000000;
+      --border-strong: #000000;
+      --blue: #000099;
+      --blue-hover: #000066;
+      --blue-soft: #e6e6ff;
+      --emerald: #004d26;
+      --emerald-soft: #e0f5ea;
+      --amber: #7a3400;
+      --amber-soft: #fff2d6;
+      --crimson: #8b0000;
+      --crimson-soft: #ffe6e6;
+      --shadow: none;
+      --shadow-md: none;
+    }
+
+    body.large-text { --font-scale: 1.14; }
+    body.simple-view .tech-only { display: none !important; }
+    body:not(.simple-view) .simple-only { display: none !important; }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html {
+      scroll-behavior: smooth;
+      font-size: calc(16px * var(--font-scale));
+    }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--blue); text-decoration: underline; text-underline-offset: 2px; }
+    a:hover { color: var(--blue-hover); }
+    button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 3px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+    .skip-link {
+      position: absolute; top: -100px; left: 16px;
+      background: var(--blue); color: #fff;
+      padding: 10px 16px; border-radius: var(--radius-sm);
+      font-weight: 700; z-index: 1000; text-decoration: none;
+    }
+    .skip-link:focus { top: 12px; }
+
+    .container {
+      width: 100%; max-width: 1260px;
+      margin: 0 auto; padding: 0 18px;
+    }
+
+    /* =====================================================================
+       UTILITY BAR & STICKY NAVIGATION
+       ===================================================================== */
+    .utility-bar {
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border);
+      font-size: 0.84rem;
+    }
+    .utility-inner {
+      display: flex; flex-wrap: wrap; align-items: center;
+      justify-content: space-between; gap: 8px; padding: 7px 0;
+    }
+    .utility-label { color: var(--ink-secondary); font-weight: 600; }
+    .utility-controls { display: flex; flex-wrap: wrap; gap: 8px; }
+    .util-btn {
+      display: inline-flex; align-items: center; gap: 5px;
+      background: var(--surface); color: var(--ink);
+      border: 1.5px solid var(--border-strong); border-radius: var(--radius-sm);
+      padding: 5px 10px; font-size: 0.8rem; font-weight: 600; cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .util-btn:hover { background: var(--blue-soft); border-color: var(--blue); }
+    .util-btn[aria-pressed="true"] {
+      background: var(--blue); color: #fff; border-color: var(--blue);
+    }
+
+    .site-header {
+      position: sticky; top: 0; z-index: 100;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+    .nav-inner {
+      display: flex; flex-wrap: wrap; align-items: center;
+      justify-content: space-between; gap: 10px; padding: 10px 0;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 10px;
+      text-decoration: none; color: var(--ink);
+    }
+    .brand-icon { width: 34px; height: 34px; flex-shrink: 0; }
+    .brand-title { font-weight: 800; font-size: 1.02rem; line-height: 1.15; }
+    .brand-sub { font-size: 0.72rem; color: var(--ink-muted); font-weight: 500; }
+    .nav-links { display: flex; flex-wrap: wrap; gap: 4px; }
+    .nav-links a {
+      text-decoration: none; color: var(--ink-secondary);
+      font-weight: 600; font-size: 0.84rem;
+      padding: 6px 10px; border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+    }
+    .nav-links a:hover {
+      background: var(--blue-soft); color: var(--blue); border-color: var(--blue);
+    }
+
+    /* =====================================================================
+       SECTIONS, TYPOGRAPHY & CARDS
+       ===================================================================== */
+    section {
+      padding: 36px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    section:last-of-type { border-bottom: none; }
+    .eyebrow {
+      display: inline-block; font-size: 0.75rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--blue); background: var(--blue-soft);
+      padding: 3px 10px; border-radius: 999px; margin-bottom: 8px;
+    }
+    h1 {
+      font-size: clamp(1.65rem, 3.4vw, 2.4rem);
+      line-height: 1.18; margin: 0 0 10px 0; font-weight: 800; letter-spacing: -0.02em;
+    }
+    h2 {
+      font-size: clamp(1.3rem, 2.4vw, 1.8rem);
+      line-height: 1.22; margin: 0 0 8px 0; font-weight: 800; letter-spacing: -0.015em;
+    }
+    h3 { font-size: 1.04rem; margin: 0 0 6px 0; font-weight: 700; }
+    h4 { font-size: 0.92rem; margin: 0 0 4px 0; font-weight: 700; }
+    .lead { font-size: 1rem; color: var(--ink-secondary); margin: 0 0 18px 0; max-width: 820px; }
+
+    .card {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+    .card-emerald {
+      border: 2.5px solid var(--emerald);
+      box-shadow: var(--shadow-md);
+    }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    @media (max-width: 960px) {
+      .grid-3, .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 600px) {
+      .grid-3, .grid-4 { grid-template-columns: 1fr; }
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      font-weight: 700; font-size: 0.86rem; padding: 9px 15px;
+      border-radius: var(--radius-sm); cursor: pointer; text-decoration: none;
+      border: 1.5px solid var(--border-strong); background: var(--surface); color: var(--ink);
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .btn:hover { background: var(--blue-soft); border-color: var(--blue); }
+    .btn-primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+    .btn-primary:hover { background: var(--blue-hover); border-color: var(--blue-hover); color: #fff; }
+    .btn-emerald { background: var(--emerald); border-color: var(--emerald); color: #fff; }
+    .btn-emerald:hover { background: #047857; border-color: #047857; color: #fff; }
+    .btn-sm { padding: 5px 10px; font-size: 0.78rem; }
+    .btn-active { background: var(--blue); color: #fff; border-color: var(--blue); }
+
+    /* Badges */
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 0.78rem; font-weight: 700;
+      padding: 3px 10px; border-radius: 999px; border: 1.5px solid transparent;
+    }
+    .badge-emerald { background: var(--emerald-soft); color: #065f46; border-color: var(--emerald); }
+    .badge-amber { background: var(--amber-soft); color: #78350f; border-color: var(--amber); }
+    .badge-crimson { background: var(--crimson-soft); color: var(--crimson); border-color: var(--crimson); }
+    .badge-blue { background: var(--blue-soft); color: var(--blue); border-color: var(--blue); }
+    .badge-neutral { background: var(--surface-alt); color: var(--ink-secondary); border-color: var(--border-strong); }
+
+    /* Hero Stats */
+    .stat-row {
+      display: flex; justify-content: space-between; align-items: baseline;
+      padding: 6px 0; border-bottom: 1px dashed var(--border); font-size: 0.9rem;
+    }
+    .stat-row:last-of-type { border-bottom: none; }
+    .stat-val { font-weight: 700; font-variant-numeric: tabular-nums; }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+
+    /* =====================================================================
+       SIMULATOR
+       ===================================================================== */
+    .sim-grid {
+      display: grid; grid-template-columns: 360px minmax(0, 1fr);
+      gap: 18px; align-items: start;
+    }
+    @media (max-width: 980px) { .sim-grid { grid-template-columns: 1fr; } }
+
+    .control-box { margin-bottom: 16px; }
+    .control-header {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 8px; margin-bottom: 6px;
+    }
+    .control-header label { font-weight: 700; font-size: 0.9rem; }
+    .val-pill {
+      font-variant-numeric: tabular-nums; font-weight: 700; font-size: 0.85rem;
+      background: var(--blue-soft); color: var(--blue);
+      padding: 2px 9px; border-radius: 6px;
+    }
+    .tc-input-row {
+      display: flex; align-items: center; gap: 10px; margin-bottom: 6px;
+    }
+    .tc-number {
+      width: 78px; padding: 5px 8px; font-size: 0.95rem; font-weight: 700;
+      border: 1.5px solid var(--border-strong); border-radius: var(--radius-sm);
+      color: var(--ink); background: var(--surface); font-variant-numeric: tabular-nums;
+    }
+    input[type="range"] {
+      width: 100%; height: 8px; accent-color: var(--blue); cursor: pointer;
+    }
+    .range-hints {
+      display: flex; justify-content: space-between;
+      font-size: 0.74rem; color: var(--ink-muted); margin-top: 2px;
+    }
+    .preset-row {
+      display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px;
+    }
+    .validity-box {
+      margin-top: 10px; padding: 10px 12px; border-radius: var(--radius-sm);
+      font-size: 0.82rem; font-weight: 600; border: 1.5px solid var(--border);
+    }
+    .validity-emerald { background: var(--emerald-soft); color: #065f46; border-color: var(--emerald); }
+    .validity-amber { background: var(--amber-soft); color: #78350f; border-color: var(--amber); }
+    .validity-crimson { background: var(--crimson-soft); color: var(--crimson); border-color: var(--crimson); }
+
+    .toggle-bar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border);
+      font-size: 0.82rem; font-weight: 600; color: var(--ink-secondary);
+    }
+    .check-inline { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+
+    /* Live Output Metrics */
+    .metrics-grid {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 720px) { .metrics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .metric-card {
+      background: var(--surface); border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm); padding: 10px 12px;
+    }
+    .metric-label { font-size: 0.74rem; font-weight: 600; color: var(--ink-muted); }
+    .metric-value { font-size: 1.12rem; font-weight: 800; font-variant-numeric: tabular-nums; margin: 2px 0; }
+    .metric-sub { font-size: 0.74rem; color: var(--ink-secondary); }
+
+    /* Canvas Wrappers */
+    .canvas-card {
+      background: var(--surface); border: 1.5px solid var(--border);
+      border-radius: var(--radius); padding: 14px; margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+    .canvas-header {
+      display: flex; flex-wrap: wrap; justify-content: space-between;
+      align-items: center; gap: 8px; margin-bottom: 8px;
+    }
+    .canvas-title { font-size: 0.94rem; font-weight: 700; }
+    .canvas-legend {
+      display: flex; flex-wrap: wrap; gap: 12px;
+      font-size: 0.76rem; font-weight: 600; color: var(--ink-secondary);
+    }
+    .legend-swatch {
+      display: inline-block; width: 11px; height: 11px; border-radius: 3px;
+      vertical-align: middle; margin-right: 4px;
+    }
+    canvas.plot {
+      display: block; width: 100%; height: auto;
+      border-radius: var(--radius-sm); cursor: crosshair;
+      background: #ffffff;
+    }
+    body.high-contrast canvas.plot { border: 1px solid #000000; }
+
+    /* =====================================================================
+       OPTIMIZER / BEST THICKNESS FINDER
+       ===================================================================== */
+    .opt-top-grid {
+      display: grid; grid-template-columns: 1.15fr 0.85fr;
+      gap: 16px; margin-bottom: 16px;
+    }
+    @media (max-width: 900px) { .opt-top-grid { grid-template-columns: 1fr; } }
+
+    .opt-result-card {
+      background: var(--emerald-soft);
+      border: 2.5px solid var(--emerald);
+      border-radius: var(--radius);
+      padding: 18px;
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .opt-big-num {
+      font-size: clamp(2rem, 4vw, 2.8rem);
+      font-weight: 800; color: #065f46; line-height: 1.05;
+      font-variant-numeric: tabular-nums;
+    }
+    .guardrail-row {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+      margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border);
+    }
+    @media (max-width: 600px) { .guardrail-row { grid-template-columns: 1fr; } }
+    .formula-bar {
+      background: var(--surface-alt); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 10px 14px;
+      font-size: 0.86rem; margin-bottom: 16px;
+    }
+
+    /* =====================================================================
+       TABLES
+       ===================================================================== */
+    .table-wrap {
+      overflow-x: auto; border: 1.5px solid var(--border);
+      border-radius: var(--radius); background: var(--surface);
+      box-shadow: var(--shadow);
+    }
+    table {
+      width: 100%; border-collapse: collapse; min-width: 820px; font-size: 0.86rem;
+    }
+    th, td {
+      padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border);
+    }
+    th { background: var(--surface-alt); font-weight: 700; color: var(--ink); }
+    tr:last-child td { border-bottom: none; }
+    tr.row-optimal { background: var(--emerald-soft); font-weight: 600; }
+    tr.row-current { background: var(--blue-soft); font-weight: 600; }
+    .num { font-variant-numeric: tabular-nums; }
+
+    /* =====================================================================
+       TIMELINE & REFERENCES
+       ===================================================================== */
+    .timeline {
+      border-left: 3px solid var(--blue); padding-left: 18px; margin: 14px 0 22px 8px;
+    }
+    .timeline-item { position: relative; margin-bottom: 12px; }
+    .timeline-item::before {
+      content: ""; position: absolute; left: -25px; top: 6px;
+      width: 11px; height: 11px; border-radius: 50%;
+      background: var(--surface); border: 3px solid var(--blue);
+    }
+    .ref-list {
+      padding-left: 22px; margin: 10px 0 0 0;
+    }
+    .ref-list li {
+      margin-bottom: 10px; font-size: 0.89rem; color: var(--ink-secondary);
+    }
+
+    .site-footer {
+      background: var(--surface); border-top: 1.5px solid var(--border);
+      padding: 20px 0; font-size: 0.85rem; color: var(--ink-muted);
+    }
+    .footer-inner {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+    }
+  </style>
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <!-- ACCESSIBILITY TOOLBAR -->
+  <div class="utility-bar" role="region" aria-label="Accessibility Controls">
+    <div class="container utility-inner">
+      <span class="utility-label">Accessibility &amp; Display:</span>
+      <div class="utility-controls">
+        <button type="button" class="util-btn" id="btnSimpleView" aria-pressed="false">
+          <span aria-hidden="true">&#128065;</span> <span id="simpleViewText">Simple View</span>
+        </button>
+        <button type="button" class="util-btn" id="btnHighContrast" aria-pressed="false">
+          <span aria-hidden="true">&#9680;</span> High Contrast
+        </button>
+        <button type="button" class="util-btn" id="btnLargeText" aria-pressed="false">
+          <span aria-hidden="true">A+</span> Larger Text
+        </button>
+        <button type="button" class="util-btn" id="btnPauseFlow" aria-pressed="false">
+          <span aria-hidden="true">&#9646;&#9646;</span> <span id="pauseFlowText">Pause Flow</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STICKY TOP NAVIGATION -->
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a href="#overview" class="brand" aria-label="Supersonic Wave Drag Lab Home">
+        <svg class="brand-icon" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+          <rect width="40" height="40" rx="8" fill="#1d4ed8" />
+          <polygon points="5,20 20,12 35,20 20,28" fill="#ffffff" />
+          <line x1="5" y1="20" x2="18" y2="5" stroke="#93c5fd" stroke-width="2" />
+          <line x1="5" y1="20" x2="18" y2="35" stroke="#93c5fd" stroke-width="2" />
+        </svg>
+        <div>
+          <div class="brand-title">Supersonic Wave Drag Lab</div>
+          <div class="brand-sub">2D Double-Wedge Airfoil Study &middot; Continuous t/c Explorer</div>
+        </div>
+      </a>
+      <nav class="nav-links" aria-label="Primary Navigation">
+        <a href="#overview">Overview</a>
+        <a href="#simulator">Simulator</a>
+        <a href="#optimizer">Best Thickness Finder</a>
+        <a href="#compare">Compare Table</a>
+        <a href="#verification">Verification &amp; Method</a>
+        <a href="#literature">Literature &amp; References</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <!-- ===================================================================
+         1. OVERVIEW HERO & LIVE VERDICT CARDS
+         =================================================================== -->
+    <section id="overview" aria-labelledby="hero-title">
+      <div class="container">
+        <span class="eyebrow">Interactive Aerospace Engineering Explorer</span>
+        <h1 id="hero-title">2D Symmetric Double-Wedge Airfoil Wave Drag Lab</h1>
+        <p class="lead">
+          Explore <strong>any thickness-to-chord ratio from 1.0% to 15.0%</strong> at Mach 2.0, 0&deg; angle of attack, and 15 km ISA altitude
+          (P<sub>&infin;</sub> = 12,111 Pa, &gamma; = 1.4, q<sub>&infin;</sub> = 33,910.8 Pa) to see firsthand why <strong>6.0%</strong> balances low wave drag against structural wing stiffness.
+        </p>
+
+        <div class="grid-3">
+          <div class="card card-emerald">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+              <h3>6.0% Cuts Drag by 43.6%</h3>
+              <span class="badge badge-emerald">Recommended</span>
+            </div>
+            <div class="stat-row"><span>8.0% Baseline D&prime;<sub>w</sub></span><span class="stat-val num">499.1 N/m</span></div>
+            <div class="stat-row"><span>6.0% Study Pick D&prime;<sub>w</sub></span><span class="stat-val num">281.3 N/m</span></div>
+            <div class="stat-row"><span>Savings vs. Baseline</span><span class="stat-val num" style="color:var(--emerald);">&minus;217.8 N/m</span></div>
+          </div>
+
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+              <h3>3.4&times; Stiffer Than 4.0%</h3>
+              <span class="badge badge-blue">Structural</span>
+            </div>
+            <div class="stat-row"><span>Bending Stiffness Law</span><span class="stat-val num">I &prop; t&sup3;</span></div>
+            <div class="stat-row"><span>6.0% vs. 8.0% Baseline</span><span class="stat-val num">42.2%</span></div>
+            <div class="stat-row"><span>4.0% vs. 8.0% Baseline</span><span class="stat-val num">12.5% (&minus;70% vs 6%)</span></div>
+          </div>
+
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+              <h3>0.42% Verified Match</h3>
+              <span class="badge badge-neutral">Validated</span>
+            </div>
+            <div class="stat-row"><span>Hand Math (small angle)</span><span class="stat-val num">C<sub>dw</sub> = 0.01478</span></div>
+            <div class="stat-row"><span>Exact Slope Solver</span><span class="stat-val num">C<sub>dw</sub> = 0.01472</span></div>
+            <div class="stat-row"><span>Relative Discrepancy</span><span class="stat-val num" style="color:var(--emerald);">0.42%</span></div>
+          </div>
+        </div>
+
+        <div class="cta-row">
+          <a href="#simulator" class="btn btn-primary">Explore Continuous Thickness (1%–15%) &darr;</a>
+          <a href="#optimizer" class="btn btn-emerald">Find Best Thickness for Your Mission &darr;</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         2. INTERACTIVE SUPERSONIC WAVE DRAG SIMULATOR
+         =================================================================== -->
+    <section id="simulator" aria-labelledby="sim-title">
+      <div class="container">
+        <span class="eyebrow">Live Physics Simulator</span>
+        <h2 id="sim-title">Interactive Supersonic Wave Drag &amp; Shock Visualizer</h2>
+        <p class="lead">
+          Slide or type <strong>any thickness value from 1.0% to 15.0%</strong> to inspect live oblique shock angles, pressure push/pull shading, wave drag, and bending stiffness.
+        </p>
+
+        <div class="sim-grid">
+          <!-- Controls Panel -->
+          <div class="card">
+            <!-- Primary Control: Continuous t/c -->
+            <div class="control-box">
+              <div class="control-header">
+                <label for="sliderTC">Thickness-to-Chord (t/c)</label>
+                <span class="badge badge-emerald" id="tcModeBadge">6.0% Study Pick</span>
+              </div>
+              <div class="tc-input-row">
+                <input type="range" id="sliderTC" min="1.0" max="15.0" step="0.1" value="6.0" aria-label="Thickness to chord ratio slider" />
+                <input type="number" id="inputTC" class="tc-number" min="1.0" max="15.0" step="0.1" value="6.0" aria-label="Thickness to chord ratio numeric input percent" />
+                <span style="font-weight:700;">%</span>
+              </div>
+              <div class="range-hints"><span>1.0% (Razor)</span><span>8.0%</span><span>15.0% (Thick)</span></div>
+
+              <div class="preset-row" role="group" aria-label="Study presets">
+                <button type="button" class="btn btn-sm" data-tc="4.0">4.0% Thin</button>
+                <button type="button" class="btn btn-sm btn-emerald" data-tc="6.0">6.0% Recommended</button>
+                <button type="button" class="btn btn-sm" data-tc="8.0">8.0% Baseline</button>
+                <button type="button" class="btn btn-sm" id="btnPin">&#128204; Pin to Compare</button>
+              </div>
+
+              <div id="validityBanner" class="validity-box validity-emerald" role="status" aria-live="polite">
+                &#10003; Attached &amp; Linear Valid (t/c &le; 8.0%, weak shock)
+              </div>
+            </div>
+
+            <!-- Secondary Sliders -->
+            <div class="control-box">
+              <div class="control-header">
+                <label for="sliderM">Freestream Mach Number (M<sub>&infin;</sub>)</label>
+                <span class="val-pill" id="valM">2.0</span>
+              </div>
+              <input type="range" id="sliderM" min="1.2" max="5.0" step="0.1" value="2.0" />
+              <div class="range-hints"><span>M 1.2</span><span>M 5.0</span></div>
+            </div>
+
+            <div class="control-box">
+              <div class="control-header">
+                <label for="sliderAlpha">Angle of Attack (&alpha;)</label>
+                <span class="val-pill" id="valAlpha">0.0&deg;</span>
+              </div>
+              <input type="range" id="sliderAlpha" min="-5.0" max="10.0" step="0.5" value="0.0" />
+              <div class="range-hints"><span>&minus;5&deg;</span><span>0&deg;</span><span>+10&deg;</span></div>
+            </div>
+
+            <div class="control-box">
+              <div class="control-header">
+                <label for="sliderChord">Chord Length (c)</label>
+                <span class="val-pill" id="valChord">1.0 m</span>
+              </div>
+              <input type="range" id="sliderChord" min="0.5" max="5.0" step="0.1" value="1.0" />
+              <div class="range-hints"><span>0.5 m</span><span>5.0 m</span></div>
+            </div>
+
+            <button type="button" class="btn btn-primary" style="width:100%;" id="btnResetStudy">
+              &#8635; Reset to Study Conditions (M=2.0, &alpha;=0&deg;, t/c=6.0%)
+            </button>
+
+            <div class="toggle-bar">
+              <label class="check-inline">
+                <input type="checkbox" id="chkMagnify" checked />
+                Magnify Airfoil Height (for clarity)
+              </label>
+            </div>
+          </div>
+
+          <!-- Live Outputs & Canvases -->
+          <div>
+            <!-- Live Physics Output Cards -->
+            <div class="metrics-grid" aria-live="polite">
+              <div class="metric-card">
+                <div class="metric-label">Half-Wedge &theta; / Shock &beta;<sub>s</sub></div>
+                <div class="metric-value" id="outAngles">3.43&deg; / 33.1&deg;</div>
+                <div class="metric-sub" id="outAnglesSub">0.0599 rad &middot; Mach &mu; = 30.0&deg;</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-label">Wave Drag Coeff. (C<sub>dw</sub>)</div>
+                <div class="metric-value" id="outCdw">0.00829</div>
+                <div class="metric-sub tech-only" id="outCdwFormula">4(&theta;&sup2;+&alpha;&sup2;)/&beta; &middot; &beta;=1.732</div>
+                <div class="metric-sub simple-only">Lower number = less drag</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-label">Wave Drag Force (D&prime;<sub>w</sub>)</div>
+                <div class="metric-value" id="outForce" style="color:var(--blue);">281.3 N/m</div>
+                <div class="metric-sub" id="outForceDiff">&minus;43.6% vs 8% &middot; 0.0% vs 6%</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-label">Bending Stiffness (I)</div>
+                <div class="metric-value" id="outStiff" style="color:var(--emerald);">42.2%</div>
+                <div class="metric-sub" id="outStiffSub">vs 8% (100% vs 6%) &middot; Good balance</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-label">Biconvex Comparison</div>
+                <div class="metric-value" id="outBiconvex">0.01106</div>
+                <div class="metric-sub" id="outBiconvexSub">Wedge is 25.0% lower drag</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-label">Dynamic Pressure (q<sub>&infin;</sub>)</div>
+                <div class="metric-value" id="outQ">33,911 Pa</div>
+                <div class="metric-sub">15 km ISA (P<sub>&infin;</sub> = 12,111 Pa)</div>
+              </div>
+            </div>
+
+            <!-- Animated Flow Canvas -->
+            <div class="canvas-card">
+              <div class="canvas-header">
+                <span class="canvas-title">Live Animated Flow &amp; Shock&ndash;Expansion Visualizer</span>
+                <div class="canvas-legend">
+                  <span><span class="legend-swatch" style="background:rgba(185,28,28,0.45); border:1px solid #b91c1c;"></span>+C<sub>p</sub> Compression (Pushes Aft)</span>
+                  <span><span class="legend-swatch" style="background:rgba(29,78,216,0.35); border:1px solid #1d4ed8;"></span>&minus;C<sub>p</sub> Expansion (Pulls Aft)</span>
+                  <span><span class="legend-swatch" style="background:transparent; border:1.5px dashed #64748b;"></span>Mach Line (&mu;)</span>
+                </div>
+              </div>
+              <canvas id="flowCanvas" class="plot" width="840" height="300" aria-label="Animated supersonic flow over symmetric double-wedge airfoil showing oblique shocks, expansion fans, and surface pressure zones"></canvas>
+            </div>
+
+            <!-- Cp Step Plot Canvas -->
+            <div class="canvas-card" style="margin-bottom:0;">
+              <div class="canvas-header">
+                <span class="canvas-title">Surface Pressure Coefficient C<sub>p</sub>(x/c) Step Profile</span>
+                <div class="canvas-legend">
+                  <span><span class="legend-swatch" style="background:#b91c1c;"></span>Upper Surface</span>
+                  <span><span class="legend-swatch" style="background:#1d4ed8;"></span>Lower Surface</span>
+                  <span><span class="legend-swatch" style="background:transparent; border:1.5px dashed #059669;"></span>6.0% Study Reference</span>
+                </div>
+              </div>
+              <canvas id="cpCanvas" class="plot" width="840" height="220" aria-label="Surface pressure coefficient Cp plotted along normalized chord x/c from 0 to 1"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         3. INTERACTIVE "FIND THE BEST THICKNESS" OPTIMIZER
+         =================================================================== -->
+    <section id="optimizer" aria-labelledby="opt-title">
+      <div class="container">
+        <span class="eyebrow">Core Decision Tool</span>
+        <h2 id="opt-title">Find the Best Thickness for Your Mission Priorities</h2>
+        <p class="lead">
+          Adjust how much you care about <strong>low wave drag</strong> versus <strong>high bending stiffness</strong>, and optionally set minimum stiffness or maximum drag guardrails. Click or drag directly on either chart to test any thickness live.
+        </p>
+
+        <div class="opt-top-grid">
+          <!-- Mission Priority Controls -->
+          <div class="card">
+            <div class="control-header">
+              <label for="sliderWeight">Mission Priority Weight (Drag vs. Stiffness)</label>
+              <span class="val-pill" id="valWeight">60% Drag / 40% Stiffness</span>
+            </div>
+            <input type="range" id="sliderWeight" min="10" max="95" step="5" value="60" />
+            <div class="range-hints">
+              <span>10% Drag (Rigid Wing)</span>
+              <span>60% (Balanced)</span>
+              <span>95% Drag (Lowest Drag)</span>
+            </div>
+
+            <div class="preset-row" role="group" aria-label="Mission presets">
+              <button type="button" class="btn btn-sm" data-weight="30">Heavy Cargo / Rigid (30%)</button>
+              <button type="button" class="btn btn-sm btn-emerald" data-weight="60">Balanced Cruise (60% &rarr; 6.0%)</button>
+              <button type="button" class="btn btn-sm" data-weight="85">Ultra-Low Drag Demo (85%)</button>
+            </div>
+
+            <div class="guardrail-row">
+              <div>
+                <div class="control-header" style="margin-bottom:2px;">
+                  <label for="sliderMinStiff" style="font-size:0.82rem;">Min Stiffness Guardrail</label>
+                  <span style="font-size:0.8rem; font-weight:700;" id="valMinStiff">Off (0%)</span>
+                </div>
+                <input type="range" id="sliderMinStiff" min="0" max="100" step="5" value="0" />
+              </div>
+              <div>
+                <div class="control-header" style="margin-bottom:2px;">
+                  <label for="sliderMaxDrag" style="font-size:0.82rem;">Max Drag Guardrail (N/m)</label>
+                  <span style="font-size:0.8rem; font-weight:700;" id="valMaxDrag">Off</span>
+                </div>
+                <input type="range" id="sliderMaxDrag" min="0" max="1500" step="50" value="0" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Recommended Optimal Thickness Card -->
+          <div class="opt-result-card">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                <span style="font-size:0.8rem; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; color:#065f46;">Recommended Best Thickness</span>
+                <span class="badge badge-emerald" id="optScoreBadge">Fit Score: 100 / 100</span>
+              </div>
+              <div class="opt-big-num" id="optTCDisplay">6.0%</div>
+              <p style="margin:6px 0 10px 0; font-size:0.88rem; color:#064e3b;" id="optSummaryText">
+                Drag: <strong>281.3 N/m</strong> &middot; Stiffness vs 8%: <strong>42.2%</strong>
+              </p>
+            </div>
+            <div>
+              <button type="button" class="btn btn-emerald" style="width:100%;" id="btnLoadOptimal">
+                Load Optimal t/c into Simulator &uarr;
+              </button>
+              <div id="optCurrentCompare" style="margin-top:8px; font-size:0.8rem; font-weight:600; color:#065f46; text-align:center;">
+                Your current 6.0% scores 100/100 &mdash; right at the peak!
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Transparent Fit Score Formula -->
+        <div class="formula-bar">
+          <span class="tech-only">
+            <strong>Transparent Trade-Off Formula:</strong>
+            Cost(&tau;) = w<sub>D</sub> &middot; (&tau; / 0.06)&sup2; + (1 &minus; w<sub>D</sub>) &middot; (0.06 / &tau;)&sup3;
+            &nbsp;|&nbsp;
+            <strong>Fit Score(&tau;)</strong> = 100 &middot; (min<sub>valid</sub> Cost / Cost(&tau;))
+            &nbsp;(evaluated continuously from 1.0% to 15.0% t/c).
+          </span>
+          <span class="simple-only">
+            <strong>How the Score Works:</strong> We balance the quadratic drag penalty (making the wing thicker hurts aerodynamics fast) against the cubic stiffness penalty (making the wing thinner hurts strength even faster). At a balanced 60/40 priority, <strong>6.0%</strong> lands right at a perfect <strong>100/100</strong>.
+          </span>
+        </div>
+
+        <!-- Dual Synchronized Interactive Charts -->
+        <div class="grid-2">
+          <div class="canvas-card" style="margin-bottom:0;">
+            <div class="canvas-header">
+              <span class="canvas-title">1. Aero-Structural Trade-Off Curve (Click/Drag to Select t/c)</span>
+              <div class="canvas-legend">
+                <span><span class="legend-swatch" style="background:var(--blue);"></span>Wave Drag D&prime;<sub>w</sub></span>
+                <span><span class="legend-swatch" style="background:var(--emerald);"></span>Stiffness I/I<sub>8%</sub></span>
+              </div>
+            </div>
+            <canvas id="tradeoffCanvas" class="plot" width="600" height="300" aria-label="Interactive aero-structural trade-off curve showing wave drag and bending stiffness from 1 to 15 percent thickness"></canvas>
+          </div>
+
+          <div class="canvas-card" style="margin-bottom:0;">
+            <div class="canvas-header">
+              <span class="canvas-title">2. Overall &ldquo;Best Thickness&rdquo; Fit Score (Click/Drag to Select t/c)</span>
+              <div class="canvas-legend">
+                <span><span class="legend-swatch" style="background:var(--emerald);"></span>Optimal Peak</span>
+                <span><span class="legend-swatch" style="background:var(--blue);"></span>Your t/c</span>
+              </div>
+            </div>
+            <canvas id="scoreCanvas" class="plot" width="600" height="300" aria-label="Interactive fit score curve from 0 to 100 across 1 to 15 percent thickness"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         4. SIDE-BY-SIDE COMPARISON TABLE
+         =================================================================== -->
+    <section id="compare" aria-labelledby="compare-title">
+      <div class="container">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:end; gap:10px; margin-bottom:14px;">
+          <div>
+            <span class="eyebrow">Side-by-Side Matrix</span>
+            <h2 id="compare-title" style="margin-bottom:4px;">Comparison Table: Study Benchmarks, Current &amp; Pinned</h2>
+            <p class="lead" style="margin-bottom:0;">Use <strong>&ldquo;Pin to Compare&rdquo;</strong> in the simulator to save any custom thickness here.</p>
+          </div>
+          <button type="button" class="btn btn-sm" id="btnClearPinned">Clear Pinned Rows</button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Profile</th>
+                <th>t/c (%)</th>
+                <th>&theta; (&deg;)</th>
+                <th>C<sub>dw</sub></th>
+                <th>D&prime;<sub>w</sub> (N/m)</th>
+                <th>Drag vs. 8%</th>
+                <th>Stiffness vs. 8%</th>
+                <th>Biconvex Penalty</th>
+                <th>Status / Validity</th>
+              </tr>
+            </thead>
+            <tbody id="compareTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         5. VERIFICATION & LIMITATIONS
+         =================================================================== -->
+    <section id="verification" aria-labelledby="ver-title">
+      <div class="container">
+        <span class="eyebrow">Quality Assurance</span>
+        <h2 id="ver-title">Verification Proof &amp; Physical Limitations</h2>
+
+        <div class="card card-emerald" style="margin-bottom:18px;">
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
+            <h3 style="margin:0;">Traceable Verification: Hand Math vs. Exact Geometric Solver (8.0% Baseline, M<sub>&infin;</sub> = 2.0, &alpha; = 0&deg;)</h3>
+            <span class="badge badge-emerald">&#10003; 0.42% Relative Discrepancy</span>
+          </div>
+          <div class="grid-3">
+            <div>
+              <div style="font-size:0.8rem; color:var(--ink-muted); font-weight:600;">Hand Calculation (small-angle)</div>
+              <div style="font-size:1.2rem; font-weight:800;" class="num">C<sub>dw</sub> = 0.01478</div>
+              <div style="font-size:0.78rem; color:var(--ink-secondary);">&theta; &approx; t/c = 0.08000 rad</div>
+            </div>
+            <div>
+              <div style="font-size:0.8rem; color:var(--ink-muted); font-weight:600;">Python / JS Exact Slope</div>
+              <div style="font-size:1.2rem; font-weight:800;" class="num">C<sub>dw</sub> = 0.01472</div>
+              <div style="font-size:0.78rem; color:var(--ink-secondary);">&theta; = arctan(0.08) = 0.07983 rad</div>
+            </div>
+            <div>
+              <div style="font-size:0.8rem; color:var(--ink-muted); font-weight:600;">Verified Agreement</div>
+              <div style="font-size:1.2rem; font-weight:800; color:var(--emerald);" class="num">99.58% Match</div>
+              <div style="font-size:0.78rem; color:var(--ink-secondary);">0.42% expected rounding/slope difference</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-4">
+          <div class="card">
+            <h4>1. Viscous Skin Friction (C<sub>df</sub>)</h4>
+            <p style="margin:0; font-size:0.83rem; color:var(--ink-secondary);">Inviscid theory omits boundary-layer friction, which stays nearly constant with thickness and reduces total percent savings in real flight.</p>
+          </div>
+          <div class="card">
+            <h4>2. Nonlinear Shock Entropy O(&theta;&sup3;)</h4>
+            <p style="margin:0; font-size:0.83rem; color:var(--ink-secondary);">Finite-strength shock losses grow noticeably above ~8%&ndash;10% thickness or high supersonic Mach numbers (Abraham et al., 2024).</p>
+          </div>
+          <div class="card">
+            <h4>3. Shock&ndash;BL Interaction (SBLI)</h4>
+            <p style="margin:0; font-size:0.83rem; color:var(--ink-secondary);">In viscous flow, boundary-layer thickening across shocks smooths the sharp theoretical pressure step at mid-chord (x/c = 0.5).</p>
+          </div>
+          <div class="card">
+            <h4>4. 2D Infinite-Span Idealization</h4>
+            <p style="margin:0; font-size:0.83rem; color:var(--ink-secondary);">Three-dimensional effects like wing sweep, tip Mach cones, and fuselage area-rule interference are outside this 2D section model.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         6. LITERATURE TIMELINE & APA REFERENCES
+         =================================================================== -->
+    <section id="literature" aria-labelledby="lit-title">
+      <div class="container">
+        <span class="eyebrow">Academic Grounding</span>
+        <h2 id="lit-title">Literature Timeline &amp; APA References</h2>
+
+        <div class="timeline">
+          <div class="timeline-item"><strong>1947 &mdash; Harmon &amp; Swanson (NACA TN 1319):</strong> Showed thin symmetric wings reduce supersonic wave drag via lower t/c and sweep.</div>
+          <div class="timeline-item"><strong>1951 &mdash; Friedman (NACA RM A51I20):</strong> Applied linearized supersonic theory to wave interference on slender bodies.</div>
+          <div class="timeline-item"><strong>1956 &mdash; Jones (NACA TR 1284):</strong> Connected longitudinal slope changes and Whitcomb's area rule to supersonic wave drag.</div>
+          <div class="timeline-item"><strong>2024 &mdash; Abraham, Lazzara &amp; Hunsaker (Aerospace 11(5), 359):</strong> Confirmed linearized theory matches Euler CFD for slender shapes and mapped the nonlinear caution boundary.</div>
+          <div class="timeline-item"><strong>2024 &mdash; Mizobata, Mio &amp; Miyamoto (Aerospace 11(9), 777):</strong> Demonstrated 12.7% area-rule drag reduction and shaping trade-offs on the OWASHI demonstrator.</div>
+          <div class="timeline-item"><strong>2025 &mdash; Prathap et al. (IRJAEH 3(11), 4057&ndash;4063):</strong> Studied 2D double-wedge airfoil shaping to weaken supersonic shocks.</div>
+          <div class="timeline-item"><strong>2026 &mdash; Devkota &amp; Adhikari (JIEE 9(1), 182&ndash;191):</strong> Analyzed 2D symmetric double-wedge airfoils at Mach 2 across thickness ratios using RANS CFD.</div>
+        </div>
+
+        <div class="card">
+          <h3>Research Papers (APA 7th Edition)</h3>
+          <ol class="ref-list">
+            <li>Jones, R. T. (1956). <em>Theory of wing-body drag at supersonic speeds</em> (NACA Technical Report 1284). National Advisory Committee for Aeronautics. <a href="https://ntrs.nasa.gov/citations/19930092281" target="_blank" rel="noopener noreferrer">https://ntrs.nasa.gov/citations/19930092281</a></li>
+            <li>Friedman, M. D. (1951). <em>Arrangement of bodies of revolution in supersonic flow to reduce wave drag</em> (NACA Research Memorandum A51I20). National Advisory Committee for Aeronautics.</li>
+            <li>Harmon, S. M., &amp; Swanson, M. D. (1947). <em>Calculations of the supersonic wave drag of nonlifting wings with arbitrary sweepback and aspect ratio: Wings swept behind the Mach lines</em> (NACA Technical Note 1319). National Advisory Committee for Aeronautics.</li>
+            <li>Abraham, T., Lazzara, D., &amp; Hunsaker, D. F. (2024). Multifidelity comparison of supersonic wave drag prediction methods using axisymmetric bodies. <em>Aerospace</em>, <em>11</em>(5), 359. <a href="https://doi.org/10.3390/aerospace11050359" target="_blank" rel="noopener noreferrer">https://doi.org/10.3390/aerospace11050359</a></li>
+            <li>Mizobata, K., Mio, T., &amp; Miyamoto, K. (2024). Drag reduction on the basis of the area rule of the small-scale supersonic flight experiment vehicle being developed at Muroran Institute of Technology (Second Report). <em>Aerospace</em>, <em>11</em>(9), 777. <a href="https://doi.org/10.3390/aerospace11090777" target="_blank" rel="noopener noreferrer">https://doi.org/10.3390/aerospace11090777</a></li>
+            <li>Devkota, L. K., &amp; Adhikari, P. (2026). Aerodynamic performance of double-wedge airfoils in supersonic flow at Mach 2. <em>Journal of Innovations in Engineering Education</em>, <em>9</em>(1), 182&ndash;191. <a href="https://doi.org/10.3126/jiee.v9i1.90556" target="_blank" rel="noopener noreferrer">https://doi.org/10.3126/jiee.v9i1.90556</a></li>
+            <li>Prathap, Pallavi, B., Kushi, Rajeev, Y., &amp; Madhanraj, V. (2025). Aerodynamic optimization of double-wedge airfoils with curved recesses for high subsonic and supersonic flows. <em>International Research Journal on Advanced Engineering Hub (IRJAEH)</em>, <em>3</em>(11), 4057&ndash;4063. <a href="https://doi.org/10.47392/IRJAEH.2025.0594" target="_blank" rel="noopener noreferrer">https://doi.org/10.47392/IRJAEH.2025.0594</a></li>
+          </ol>
+          <h3 style="margin-top:16px;">Foundational Textbooks</h3>
+          <ol class="ref-list">
+            <li>Anderson, J. D., Jr. (2021). <em>Modern Compressible Flow: With Historical Perspective</em> (4th ed.). McGraw-Hill Education.</li>
+            <li>Anderson, J. D., Jr. (2017). <em>Fundamentals of Aerodynamics</em> (6th ed.). McGraw-Hill Education.</li>
+            <li>Liepmann, H. W., &amp; Roshko, A. (2002). <em>Elements of Gasdynamics</em>. Dover Publications.</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div><strong>Supersonic Wave Drag Lab</strong> &middot; Keerthi V. &middot; Undergraduate Aeronautical Engineering &middot; MVJ College of Engineering</div>
+      <div>100% Self-Contained Offline Web App &middot; High-DPI Canvas &amp; Exact &theta;-&beta;-M Solver</div>
+    </div>
+  </footer>
+
+  <!-- =====================================================================
+       SELF-CONTAINED VANILLA JS PHYSICS ENGINE & INTERACTIVE CANVASES
+       ===================================================================== -->
+  <script>
+    (function () {
+      "use strict";
+
+      // 15 km ISA Atmospheric Constants
+      const GAMMA = 1.4;
+      const P_INF = 12111.0; // Pa
+      const TC_REF_6 = 0.06;
+      const TC_BASE_8 = 0.08;
+
+      // State
+      const state = {
+        tcPct: 6.0,
+        M: 2.0,
+        alphaDeg: 0.0,
+        chord: 1.0,
+        weightDrag: 0.60, // 0.60 -> optimal lands exactly at 6.0%
+        minStiffPct: 0,
+        maxDragN: 0,      // 0 = off
+        magnify: true,
+        flowPaused: false,
+        flowOffset: 0,
+        pinned: []        // Custom user-pinned t/c values
+      };
+
+      // DOM Elements
+      const el = id => document.getElementById(id);
+      const sliderTC = el("sliderTC");
+      const inputTC = el("inputTC");
+      const sliderM = el("sliderM");
+      const sliderAlpha = el("sliderAlpha");
+      const sliderChord = el("sliderChord");
+      const sliderWeight = el("sliderWeight");
+      const sliderMinStiff = el("sliderMinStiff");
+      const sliderMaxDrag = el("sliderMaxDrag");
+      const chkMagnify = el("chkMagnify");
+
+      // Canvases
+      const flowCanvas = el("flowCanvas");
+      const cpCanvas = el("cpCanvas");
+      const tradeoffCanvas = el("tradeoffCanvas");
+      const scoreCanvas = el("scoreCanvas");
+
+      // Exact theta-beta-M relation
+      function thetaFromBetaM(betaS, M) {
+        const sinB = Math.sin(betaS);
+        const num = 2 * (1 / Math.tan(betaS)) * (M * M * sinB * sinB - 1);
+        const den = M * M * (GAMMA + Math.cos(2 * betaS)) + 2;
+        return Math.atan(num / den);
+      }
+
+      function solveObliqueShock(deltaRad, M) {
+        const mu = Math.asin(1 / M);
+        let maxDelta = 0, betaAtMax = Math.PI / 2;
+        for (let i = 1; i <= 180; i++) {
+          const b = mu + (i / 180) * (Math.PI / 2 - mu - 0.001);
+          const d = thetaFromBetaM(b, M);
+          if (d > maxDelta) { maxDelta = d; betaAtMax = b; }
+        }
+        if (deltaRad <= 1e-4) return { type: "expansion", betaS: mu, maxDelta };
+        if (deltaRad >= maxDelta) return { type: "detached", betaS: betaAtMax, maxDelta };
+        let lo = mu + 1e-5, hi = betaAtMax;
+        for (let k = 0; k < 40; k++) {
+          const mid = 0.5 * (lo + hi);
+          if (thetaFromBetaM(mid, M) < deltaRad) lo = mid;
+          else hi = mid;
+        }
+        return { type: "attached", betaS: 0.5 * (lo + hi), maxDelta };
+      }
+
+      function calcAero(tcPct, M, alphaDeg, chord) {
+        const tc = tcPct / 100;
+        const thetaRad = Math.atan(tc);
+        const thetaDeg = (thetaRad * 180) / Math.PI;
+        const alphaRad = (alphaDeg * Math.PI) / 180;
+        const beta = Math.sqrt(M * M - 1);
+        const muRad = Math.asin(1 / M);
+        const muDeg = (muRad * 180) / Math.PI;
+        const qInf = 0.5 * GAMMA * P_INF * M * M;
+
+        const cdw = (4 / beta) * (thetaRad * thetaRad + alphaRad * alphaRad);
+        const dw = cdw * qInf * chord;
+        const biconvexCdw = (16 / (3 * beta)) * (tc * tc) + (4 / beta) * (alphaRad * alphaRad);
+        const stiffVs8 = Math.pow(tc / TC_BASE_8, 3) * 100;
+        const stiffVs6 = Math.pow(tc / TC_REF_6, 3) * 100;
+
+        const cdw8 = (4 / beta) * (Math.pow(Math.atan(TC_BASE_8), 2) + alphaRad * alphaRad);
+        const cdw6 = (4 / beta) * (Math.pow(Math.atan(TC_REF_6), 2) + alphaRad * alphaRad);
+        const diffVs8 = ((cdw - cdw8) / cdw8) * 100;
+        const diffVs6 = ((cdw - cdw6) / cdw6) * 100;
+
+        const shockMaxTurn = solveObliqueShock(thetaRad + Math.abs(alphaRad), M);
+        const shockUpper = solveObliqueShock(thetaRad - alphaRad, M);
+        const shockLower = solveObliqueShock(thetaRad + alphaRad, M);
+
+        return {
+          tc, tcPct, thetaRad, thetaDeg, alphaRad, beta, muRad, muDeg, qInf,
+          cdw, dw, biconvexCdw, stiffVs8, stiffVs6, diffVs8, diffVs6,
+          shockMaxTurn, shockUpper, shockLower,
+          detached: shockMaxTurn.type === "detached"
+        };
+      }
+
+      // Continuous Fit Score Evaluator (1.0% to 15.0%, step 0.1%)
+      function evaluateOptimizer() {
+        const wD = state.weightDrag;
+        const wS = 1 - wD;
+        const pts = [];
+        let minCost = Infinity;
+        let optPt = null;
+
+        for (let i = 10; i <= 150; i++) {
+          const tcPct = i / 10;
+          const aero = calcAero(tcPct, state.M, state.alphaDeg, state.chord);
+          const tau = tcPct / 100;
+          const cost = wD * Math.pow(tau / TC_REF_6, 2) + wS * Math.pow(TC_REF_6 / tau, 3);
+          const validStiff = aero.stiffVs8 >= state.minStiffPct;
+          const validDrag = state.maxDragN === 0 || aero.dw <= state.maxDragN;
+          const feasible = validStiff && validDrag;
+          if (feasible && cost < minCost) {
+            minCost = cost;
+            optPt = { tcPct, cost, aero };
+          }
+          pts.push({ tcPct, cost, aero, feasible, score: 0 });
+        }
+
+        pts.forEach(p => {
+          p.score = (p.feasible && optPt) ? (100 * (minCost / p.cost)) : 0;
+        });
+
+        return { pts, optPt };
+      }
+
+      // High-DPI canvas setup helper
+      function setupCanvas(canvas, logicalW, logicalH) {
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.round(logicalW * dpr);
+        canvas.height = Math.round(logicalH * dpr);
+        const ctx = canvas.getContext("2d");
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, logicalW, logicalH);
+        return ctx;
+      }
+
+      function getValidityInfo(aero) {
+        if (aero.detached) {
+          return { cls: "validity-crimson", badge: "badge-crimson", text: "Detached Bow Shock Alert — Turning angle exceeds θmax(M∞)" };
+        }
+        if (aero.tcPct > 12.0) {
+          return { cls: "validity-crimson", badge: "badge-crimson", text: "Beyond Small-Angle Regime (>12%) — Use exact shock-expansion / CFD" };
+        }
+        if (aero.tcPct > 8.0) {
+          return { cls: "validity-amber", badge: "badge-amber", text: "Nonlinear Caution Zone (8–12%) — Entropy losses grow (Abraham et al., 2024)" };
+        }
+        return { cls: "validity-emerald", badge: "badge-emerald", text: "Attached & Linear Valid (t/c ≤ 8.0%, weak shock)" };
+      }
+
+      // Update UI & All Plots
+      function updateAll() {
+        const aero = calcAero(state.tcPct, state.M, state.alphaDeg, state.chord);
+        const opt = evaluateOptimizer();
+
+        // Sync inputs
+        sliderTC.value = state.tcPct.toFixed(1);
+        inputTC.value = state.tcPct.toFixed(1);
+        el("valM").textContent = state.M.toFixed(1);
+        el("valAlpha").textContent = (state.alphaDeg > 0 ? "+" : "") + state.alphaDeg.toFixed(1) + "°";
+        el("valChord").textContent = state.chord.toFixed(1) + " m";
+
+        const pctDragW = Math.round(state.weightDrag * 100);
+        el("valWeight").textContent = pctDragW + "% Drag / " + (100 - pctDragW) + "% Stiffness";
+        el("valMinStiff").textContent = state.minStiffPct === 0 ? "Off (0%)" : state.minStiffPct + "% min";
+        el("valMaxDrag").textContent = state.maxDragN === 0 ? "Off" : "≤ " + state.maxDragN + " N/m";
+
+        // t/c mode badge
+        const modeBadge = el("tcModeBadge");
+        if (Math.abs(state.tcPct - 6.0) < 0.05) {
+          modeBadge.className = "badge badge-emerald"; modeBadge.textContent = "6.0% Study Pick";
+        } else if (Math.abs(state.tcPct - 8.0) < 0.05) {
+          modeBadge.className = "badge badge-neutral"; modeBadge.textContent = "8.0% Baseline";
+        } else if (Math.abs(state.tcPct - 4.0) < 0.05) {
+          modeBadge.className = "badge badge-blue"; modeBadge.textContent = "4.0% Thin";
+        } else {
+          modeBadge.className = "badge badge-amber"; modeBadge.textContent = "Custom Value (" + state.tcPct.toFixed(1) + "%)";
+        }
+
+        // Validity badge
+        const valInfo = getValidityInfo(aero);
+        const valBanner = el("validityBanner");
+        valBanner.className = "validity-box " + valInfo.cls;
+        valBanner.textContent = valInfo.text;
+
+        // Live Metric Readouts
+        const shockTxt = aero.detached ? "Detached" : ((aero.shockUpper.betaS * 180) / Math.PI).toFixed(1) + "°";
+        el("outAngles").textContent = aero.thetaDeg.toFixed(2) + "° / " + shockTxt;
+        el("outAnglesSub").textContent = aero.thetaRad.toFixed(4) + " rad · Mach μ = " + aero.muDeg.toFixed(1) + "°";
+        el("outCdw").textContent = aero.cdw.toFixed(5);
+        el("outCdwFormula").textContent = "β = " + aero.beta.toFixed(3) + " · α = " + state.alphaDeg.toFixed(1) + "°";
+        el("outForce").textContent = aero.dw.toFixed(1) + " N/m";
+        const s8 = (aero.diffVs8 >= 0 ? "+" : "") + aero.diffVs8.toFixed(1) + "%";
+        const s6 = (aero.diffVs6 >= 0 ? "+" : "") + aero.diffVs6.toFixed(1) + "%";
+        el("outForceDiff").textContent = s8 + " vs 8% · " + s6 + " vs 6%";
+        el("outStiff").textContent = aero.stiffVs8.toFixed(1) + "%";
+        const stiffMsg = aero.tcPct > 8.5 ? "Thicker & stiffer" : (aero.tcPct < 4.5 ? "Very thin — fragile" : "Good balance");
+        el("outStiffSub").textContent = aero.stiffVs6.toFixed(0) + "% vs 6% · " + stiffMsg;
+        el("outBiconvex").textContent = aero.biconvexCdw.toFixed(5);
+        const wedgeAdvantage = ((aero.biconvexCdw - aero.cdw) / aero.biconvexCdw) * 100;
+        el("outBiconvexSub").textContent = "Wedge is " + wedgeAdvantage.toFixed(1) + "% lower drag";
+        el("outQ").textContent = Math.round(aero.qInf).toLocaleString() + " Pa";
+
+        // Optimizer Result Card
+        if (opt.optPt) {
+          el("optTCDisplay").textContent = opt.optPt.tcPct.toFixed(1) + "%";
+          el("optScoreBadge").textContent = "Fit Score: 100 / 100";
+          el("optSummaryText").innerHTML = "Drag: <strong>" + opt.optPt.aero.dw.toFixed(1) + " N/m</strong> &middot; Stiffness vs 8%: <strong>" + opt.optPt.aero.stiffVs8.toFixed(1) + "%</strong>";
+          const curPt = opt.pts.find(p => Math.abs(p.tcPct - state.tcPct) < 0.05);
+          if (curPt && !curPt.feasible) {
+            el("optCurrentCompare").textContent = "Your " + state.tcPct.toFixed(1) + "% is excluded by your guardrail limits.";
+          } else if (curPt) {
+            const diff = state.tcPct - opt.optPt.tcPct;
+            el("optCurrentCompare").textContent = Math.abs(diff) < 0.05
+              ? "Your " + state.tcPct.toFixed(1) + "% scores 100/100 — right at the peak!"
+              : "Your " + state.tcPct.toFixed(1) + "% scores " + curPt.score.toFixed(0) + "/100 — " + Math.abs(diff).toFixed(1) + "% " + (diff > 0 ? "thicker" : "thinner") + " than optimal.";
+          }
+        } else {
+          el("optTCDisplay").textContent = "None";
+          el("optScoreBadge").textContent = "Guardrails too tight";
+          el("optSummaryText").textContent = "Relax minimum stiffness or max drag sliders to find a valid thickness.";
+          el("optCurrentCompare").textContent = "";
+        }
+
+        // Draw plots
+        drawFlowCanvas(aero);
+        drawCpCanvas(aero);
+        drawTradeoffCanvas(opt);
+        drawScoreCanvas(opt);
+        renderCompareTable(aero, opt.optPt);
+      }
+
+      // 1. Live Animated Flow Canvas
+      function drawFlowCanvas(aero) {
+        const W = 840, H = 300;
+        const ctx = setupCanvas(flowCanvas, W, H);
+        ctx.fillStyle = "#f8fafc";
+        ctx.fillRect(0, 0, W, H);
+
+        // Streamlines
+        ctx.strokeStyle = "#94a3b8";
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([7, 7]);
+        ctx.lineDashOffset = -state.flowOffset;
+        [45, 95, 150, 205, 255].forEach(y => {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+        });
+        ctx.setLineDash([]);
+
+        const cx = 420, cy = 150, chordPx = 300;
+        const scaleY = state.magnify ? 2.6 : 1.0;
+        const halfT = Math.min(72, (chordPx * aero.tc * scaleY) / 2);
+
+        const cosA = Math.cos(aero.alphaRad), sinA = Math.sin(aero.alphaRad);
+        const rot = (dx, dy) => ({ x: cx + dx * cosA + dy * sinA, y: cy - dx * sinA + dy * cosA });
+
+        const le = rot(-chordPx / 2, 0);
+        const top = rot(0, -halfT);
+        const bot = rot(0, halfT);
+        const te = rot(chordPx / 2, 0);
+
+        // Mach lines (dashed gray)
+        ctx.strokeStyle = "#64748b"; ctx.lineWidth = 1.2; ctx.setLineDash([5, 5]);
+        const rLen = 260;
+        ctx.beginPath(); ctx.moveTo(le.x, le.y); ctx.lineTo(le.x + rLen * Math.cos(aero.muRad), le.y - rLen * Math.sin(aero.muRad)); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(le.x, le.y); ctx.lineTo(le.x + rLen * Math.cos(aero.muRad), le.y + rLen * Math.sin(aero.muRad)); ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Shocks or Detached Bow Shock
+        if (aero.detached) {
+          ctx.strokeStyle = "#b91c1c"; ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(le.x - 16, le.y);
+          ctx.quadraticCurveTo(le.x - 10, le.y - 110, le.x + 120, le.y - 145);
+          ctx.moveTo(le.x - 16, le.y);
+          ctx.quadraticCurveTo(le.x - 10, le.y + 110, le.x + 120, le.y + 145);
+          ctx.stroke();
+        } else {
+          ctx.strokeStyle = "#b91c1c"; ctx.lineWidth = 2.6;
+          if (aero.shockUpper.type === "attached") {
+            ctx.beginPath(); ctx.moveTo(le.x, le.y);
+            ctx.lineTo(le.x + rLen * Math.cos(aero.shockUpper.betaS), le.y - rLen * Math.sin(aero.shockUpper.betaS));
+            ctx.stroke();
+          }
+          if (aero.shockLower.type === "attached") {
+            ctx.beginPath(); ctx.moveTo(le.x, le.y);
+            ctx.lineTo(le.x + rLen * Math.cos(aero.shockLower.betaS), le.y + rLen * Math.sin(aero.shockLower.betaS));
+            ctx.stroke();
+          }
+        }
+
+        // Expansion fan at mid-chord
+        ctx.strokeStyle = "#1d4ed8"; ctx.lineWidth = 1.4; ctx.globalAlpha = 0.7;
+        [-8, 0, 8].forEach(deg => {
+          const ang = aero.muRad + (deg * Math.PI) / 180;
+          ctx.beginPath(); ctx.moveTo(top.x, top.y); ctx.lineTo(top.x + 110 * Math.cos(ang), top.y - 110 * Math.sin(ang)); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(bot.x, bot.y); ctx.lineTo(bot.x + 110 * Math.cos(ang), bot.y + 110 * Math.sin(ang)); ctx.stroke();
+        });
+        ctx.globalAlpha = 1;
+
+        // Forward wedge (Compression +Cp)
+        ctx.fillStyle = "rgba(185, 28, 28, 0.28)";
+        ctx.strokeStyle = "#b91c1c"; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(le.x, le.y); ctx.lineTo(top.x, top.y); ctx.lineTo(bot.x, bot.y); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+
+        // Aft wedge (Expansion -Cp)
+        ctx.fillStyle = "rgba(29, 78, 216, 0.24)";
+        ctx.strokeStyle = "#1d4ed8"; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(top.x, top.y); ctx.lineTo(te.x, te.y); ctx.lineTo(bot.x, bot.y); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+
+        // Labels
+        ctx.fillStyle = "#0f172a"; ctx.font = "bold 12px sans-serif";
+        ctx.fillText("M∞ = " + state.M.toFixed(1), 22, 28);
+        ctx.fillStyle = "#475569"; ctx.font = "11px sans-serif";
+        ctx.fillText(state.magnify ? "Vertical height magnified 2.6× for clarity" : "True geometric proportion", 22, 286);
+        ctx.fillStyle = "#b91c1c"; ctx.font = "bold 11.5px sans-serif";
+        ctx.fillText(aero.detached ? "Detached Bow Shock" : "Oblique Shock (+Cp)", le.x + 5, 24);
+        ctx.fillStyle = "#1d4ed8";
+        ctx.fillText("Expansion Fan (−Cp)", top.x + 28, 44);
+      }
+
+      // 2. Cp Step Plot Canvas
+      function drawCpCanvas(aero) {
+        const W = 840, H = 220;
+        const ctx = setupCanvas(cpCanvas, W, H);
+        const x0 = 60, x1 = 805, xMid = (x0 + x1) / 2, yMid = 110, ySpan = 80;
+
+        const cpU1 = (2 * (aero.thetaRad - aero.alphaRad)) / aero.beta;
+        const cpU2 = (-2 * (aero.thetaRad + aero.alphaRad)) / aero.beta;
+        const cpL1 = (2 * (aero.thetaRad + aero.alphaRad)) / aero.beta;
+        const cpL2 = (-2 * (aero.thetaRad - aero.alphaRad)) / aero.beta;
+        const cp6 = (2 * Math.atan(0.06)) / aero.beta;
+
+        const maxCp = Math.max(0.14, Math.abs(cpU1), Math.abs(cpU2), Math.abs(cpL1), Math.abs(cpL2), cp6) * 1.15;
+        const yOf = v => yMid - (v / maxCp) * ySpan;
+
+        // Axes
+        ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(xMid, 20); ctx.lineTo(xMid, 188); ctx.stroke();
+        ctx.strokeStyle = "#334155"; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(x0, 20); ctx.lineTo(x0, 188); ctx.stroke();
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath(); ctx.moveTo(x0, yMid); ctx.lineTo(x1, yMid); ctx.stroke();
+        ctx.setLineDash([]);
+
+        // 6% Study Baseline Dashed Emerald
+        ctx.strokeStyle = "#059669"; ctx.lineWidth = 1.8; ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.moveTo(x0, yOf(cp6)); ctx.lineTo(xMid, yOf(cp6));
+        ctx.lineTo(xMid, yOf(-cp6)); ctx.lineTo(x1, yOf(-cp6));
+        ctx.stroke(); ctx.setLineDash([]);
+
+        // Upper surface (crimson)
+        ctx.strokeStyle = "#b91c1c"; ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.moveTo(x0, yOf(cpU1)); ctx.lineTo(xMid, yOf(cpU1));
+        ctx.lineTo(xMid, yOf(cpU2)); ctx.lineTo(x1, yOf(cpU2));
+        ctx.stroke();
+
+        // Lower surface (blue) if alpha != 0
+        if (Math.abs(state.alphaDeg) > 0.05) {
+          ctx.strokeStyle = "#1d4ed8"; ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(x0, yOf(cpL1)); ctx.lineTo(xMid, yOf(cpL1));
+          ctx.lineTo(xMid, yOf(cpL2)); ctx.lineTo(x1, yOf(cpL2));
+          ctx.stroke();
+        }
+
+        // Labels
+        ctx.fillStyle = "#334155"; ctx.font = "600 11px sans-serif"; ctx.textAlign = "right";
+        ctx.fillText("+" + (maxCp * 0.85).toFixed(2), x0 - 6, yOf(maxCp * 0.85) + 4);
+        ctx.fillText("0.00", x0 - 6, yMid + 4);
+        ctx.fillText("−" + (maxCp * 0.85).toFixed(2), x0 - 6, yOf(-maxCp * 0.85) + 4);
+        ctx.textAlign = "center";
+        ctx.fillText("0.0 (LE)", x0, 206);
+        ctx.fillText("0.5 (Mid-Chord)", xMid, 206);
+        ctx.fillText("1.0 (TE)", x1, 206);
+      }
+
+      // Helper for mapping canvas click/drag X to t/c %
+      function bindChartClick(canvas, x0, x1) {
+        const handle = e => {
+          const rect = canvas.getBoundingClientRect();
+          const scaleX = 600 / rect.width;
+          const x = (e.clientX - rect.left) * scaleX;
+          const frac = Math.max(0, Math.min(1, (x - x0) / (x1 - x0)));
+          state.tcPct = Math.round((1.0 + frac * 14.0) * 10) / 10;
+          updateAll();
+        };
+        let down = false;
+        canvas.addEventListener("pointerdown", e => { down = true; handle(e); });
+        canvas.addEventListener("pointermove", e => { if (down) handle(e); });
+        window.addEventListener("pointerup", () => { down = false; });
+      }
+
+      // 3. Dual-Axis Aero-Structural Trade-Off Canvas
+      function drawTradeoffCanvas(opt) {
+        const W = 600, H = 300;
+        const ctx = setupCanvas(tradeoffCanvas, W, H);
+        const x0 = 56, x1 = 544, y0 = 252, y1 = 26;
+        const xOf = tc => x0 + ((tc - 1) / 14) * (x1 - x0);
+
+        const maxDrag = Math.max(...opt.pts.map(p => p.aero.dw)) * 1.08;
+        const maxStiff = Math.max(120, Math.pow(15 / 8, 3) * 100);
+        const yDrag = d => y0 - (d / maxDrag) * (y0 - y1);
+        const yStiff = s => y0 - (Math.min(maxStiff, s) / maxStiff) * (y0 - y1);
+
+        // Linear valid zone (<= 8%)
+        ctx.fillStyle = "rgba(5, 150, 105, 0.08)";
+        ctx.fillRect(x0, y1, xOf(8) - x0, y0 - y1);
+
+        // Axes
+        ctx.strokeStyle = "#334155"; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(x0, y1); ctx.lineTo(x0, y0); ctx.lineTo(x1, y0); ctx.lineTo(x1, y1); ctx.stroke();
+
+        // Curves
+        ctx.strokeStyle = "#1d4ed8"; ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        opt.pts.forEach((p, i) => {
+          if (i === 0) ctx.moveTo(xOf(p.tcPct), yDrag(p.aero.dw));
+          else ctx.lineTo(xOf(p.tcPct), yDrag(p.aero.dw));
+        });
+        ctx.stroke();
+
+        ctx.strokeStyle = "#059669"; ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        opt.pts.forEach((p, i) => {
+          if (i === 0) ctx.moveTo(xOf(p.tcPct), yStiff(p.aero.stiffVs8));
+          else ctx.lineTo(xOf(p.tcPct), yStiff(p.aero.stiffVs8));
+        });
+        ctx.stroke();
+
+        // Optimal dashed vertical line
+        if (opt.optPt) {
+          const xo = xOf(opt.optPt.tcPct);
+          ctx.strokeStyle = "#059669"; ctx.lineWidth = 1.8; ctx.setLineDash([5, 4]);
+          ctx.beginPath(); ctx.moveTo(xo, y1); ctx.lineTo(xo, y0); ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // Benchmark dots 4%, 6%, 8%
+        [4, 6, 8].forEach(t => {
+          const p = opt.pts.find(q => Math.abs(q.tcPct - t) < 0.05);
+          if (p) {
+            ctx.fillStyle = "#1d4ed8";
+            ctx.beginPath(); ctx.arc(xOf(t), yDrag(p.aero.dw), 3.8, 0, Math.PI * 2); ctx.fill();
+          }
+        });
+
+        // Current t/c marker
+        const cur = opt.pts.find(q => Math.abs(q.tcPct - state.tcPct) < 0.05);
+        if (cur) {
+          ctx.fillStyle = "#b91c1c";
+          ctx.beginPath(); ctx.arc(xOf(cur.tcPct), yDrag(cur.aero.dw), 6.2, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // Labels
+        ctx.fillStyle = "#334155"; ctx.font = "600 11px sans-serif"; ctx.textAlign = "center";
+        [1, 4, 6, 8, 12, 15].forEach(t => ctx.fillText(t + "%", xOf(t), y0 + 18));
+        ctx.fillText("Thickness-to-Chord Ratio (t/c)", (x0 + x1) / 2, 290);
+        ctx.textAlign = "right"; ctx.fillStyle = "#1d4ed8";
+        ctx.fillText(Math.round(maxDrag) + " N/m", x0 - 6, y1 + 8);
+        ctx.fillText("0", x0 - 6, y0 + 4);
+        ctx.textAlign = "left"; ctx.fillStyle = "#059669";
+        ctx.fillText(Math.round(maxStiff) + "%", x1 + 6, y1 + 8);
+        ctx.fillText("0%", x1 + 6, y0 + 4);
+      }
+
+      // 4. Overall Fit Score Curve Canvas
+      function drawScoreCanvas(opt) {
+        const W = 600, H = 300;
+        const ctx = setupCanvas(scoreCanvas, W, H);
+        const x0 = 56, x1 = 568, y0 = 252, y1 = 26;
+        const xOf = tc => x0 + ((tc - 1) / 14) * (x1 - x0);
+        const yOf = sc => y0 - (sc / 105) * (y0 - y1);
+
+        // Shade infeasible guardrail zones
+        opt.pts.forEach(p => {
+          if (!p.feasible) {
+            ctx.fillStyle = "rgba(185, 28, 28, 0.12)";
+            ctx.fillRect(xOf(p.tcPct) - 2, y1, 4, y0 - y1);
+          }
+        });
+
+        // Axes
+        ctx.strokeStyle = "#334155"; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(x0, y1); ctx.lineTo(x0, y0); ctx.lineTo(x1, y0); ctx.stroke();
+
+        // Score curve
+        ctx.strokeStyle = "#059669"; ctx.lineWidth = 3;
+        ctx.beginPath();
+        let started = false;
+        opt.pts.forEach(p => {
+          if (p.feasible) {
+            if (!started) { ctx.moveTo(xOf(p.tcPct), yOf(p.score)); started = true; }
+            else ctx.lineTo(xOf(p.tcPct), yOf(p.score));
+          } else { started = false; }
+        });
+        ctx.stroke();
+
+        // Optimal peak dot
+        if (opt.optPt) {
+          ctx.fillStyle = "#059669";
+          ctx.beginPath(); ctx.arc(xOf(opt.optPt.tcPct), yOf(100), 6.5, 0, Math.PI * 2); ctx.fill();
+          ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center";
+          ctx.fillText("Best: " + opt.optPt.tcPct.toFixed(1) + "%", xOf(opt.optPt.tcPct), yOf(100) - 10);
+        }
+
+        // Current dot
+        const cur = opt.pts.find(q => Math.abs(q.tcPct - state.tcPct) < 0.05);
+        if (cur && cur.feasible) {
+          ctx.fillStyle = "#1d4ed8";
+          ctx.beginPath(); ctx.arc(xOf(cur.tcPct), yOf(cur.score), 6, 0, Math.PI * 2); ctx.fill();
+        }
+
+        ctx.fillStyle = "#334155"; ctx.font = "600 11px sans-serif"; ctx.textAlign = "center";
+        [1, 4, 6, 8, 12, 15].forEach(t => ctx.fillText(t + "%", xOf(t), y0 + 18));
+        ctx.fillText("Thickness-to-Chord Ratio (t/c)", (x0 + x1) / 2, 290);
+        ctx.textAlign = "right";
+        ctx.fillText("100", x0 - 8, yOf(100) + 4);
+        ctx.fillText("50", x0 - 8, yOf(50) + 4);
+        ctx.fillText("0", x0 - 8, y0 + 4);
+      }
+
+      // Comparison Table Renderer
+      function renderCompareTable(curAero, optPt) {
+        const tbody = el("compareTbody");
+        const rows = [
+          { label: "4.0% Thin (Study)", tc: 4.0, cls: "", removable: false },
+          { label: "6.0% Recommended (Study)", tc: 6.0, cls: "row-optimal", removable: false },
+          { label: "8.0% Baseline (Study)", tc: 8.0, cls: "", removable: false },
+          { label: "Current Selection", tc: state.tcPct, cls: "row-current", removable: false }
+        ];
+        if (optPt) {
+          rows.push({ label: "Current Optimal Pick", tc: optPt.tcPct, cls: "row-optimal", removable: false });
+        }
+        state.pinned.forEach((tc, idx) => {
+          rows.push({ label: "Pinned #" + (idx + 1), tc, cls: "", removable: true, idx });
+        });
+
+        tbody.innerHTML = rows.map(r => {
+          const a = calcAero(r.tc, state.M, state.alphaDeg, state.chord);
+          const v = getValidityInfo(a);
+          const biPen = (((a.biconvexCdw - a.cdw) / a.cdw) * 100).toFixed(1) + "% higher";
+          const rmBtn = r.removable ? ` <button type="button" class="btn btn-sm" data-rm="${r.idx}" aria-label="Remove pinned row">&times;</button>` : "";
+          return `<tr class="${r.cls}">
+            <td><strong>${r.label}</strong>${rmBtn}</td>
+            <td class="num">${a.tcPct.toFixed(1)}%</td>
+            <td class="num">${a.thetaDeg.toFixed(2)}&deg;</td>
+            <td class="num">${a.cdw.toFixed(5)}</td>
+            <td class="num">${a.dw.toFixed(1)} N/m</td>
+            <td class="num">${(a.diffVs8 >= 0 ? "+" : "") + a.diffVs8.toFixed(1)}%</td>
+            <td class="num">${a.stiffVs8.toFixed(1)}%</td>
+            <td class="num">${biPen}</td>
+            <td><span class="badge ${v.badge}">${v.text.split(" — ")[0]}</span></td>
+          </tr>`;
+        }).join("");
+
+        tbody.querySelectorAll("[data-rm]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            state.pinned.splice(Number(btn.dataset.rm), 1);
+            updateAll();
+          });
+        });
+      }
+
+      // Animation Loop
+      function animate() {
+        if (!state.flowPaused) {
+          state.flowOffset = (state.flowOffset + 0.65) % 14;
+          drawFlowCanvas(calcAero(state.tcPct, state.M, state.alphaDeg, state.chord));
+        }
+        requestAnimationFrame(animate);
+      }
+
+      // Event Wiring
+      sliderTC.addEventListener("input", () => { state.tcPct = parseFloat(sliderTC.value); updateAll(); });
+      inputTC.addEventListener("change", () => {
+        const v = Math.max(1.0, Math.min(15.0, parseFloat(inputTC.value) || 6.0));
+        state.tcPct = Math.round(v * 10) / 10;
+        updateAll();
+      });
+      sliderM.addEventListener("input", () => { state.M = parseFloat(sliderM.value); updateAll(); });
+      sliderAlpha.addEventListener("input", () => { state.alphaDeg = parseFloat(sliderAlpha.value); updateAll(); });
+      sliderChord.addEventListener("input", () => { state.chord = parseFloat(sliderChord.value); updateAll(); });
+      sliderWeight.addEventListener("input", () => { state.weightDrag = parseFloat(sliderWeight.value) / 100; updateAll(); });
+      sliderMinStiff.addEventListener("input", () => { state.minStiffPct = parseFloat(sliderMinStiff.value); updateAll(); });
+      sliderMaxDrag.addEventListener("input", () => { state.maxDragN = parseFloat(sliderMaxDrag.value); updateAll(); });
+      chkMagnify.addEventListener("change", () => { state.magnify = chkMagnify.checked; updateAll(); });
+
+      document.querySelectorAll("[data-tc]").forEach(b => {
+        b.addEventListener("click", () => { state.tcPct = parseFloat(b.dataset.tc); updateAll(); });
+      });
+      document.querySelectorAll("[data-weight]").forEach(b => {
+        b.addEventListener("click", () => {
+          state.weightDrag = parseFloat(b.dataset.weight) / 100;
+          sliderWeight.value = b.dataset.weight;
+          updateAll();
+        });
+      });
+
+      el("btnPin").addEventListener("click", () => {
+        if (!state.pinned.includes(state.tcPct)) state.pinned.push(state.tcPct);
+        updateAll();
+      });
+      el("btnClearPinned").addEventListener("click", () => { state.pinned = []; updateAll(); });
+      el("btnResetStudy").addEventListener("click", () => {
+        state.tcPct = 6.0; state.M = 2.0; state.alphaDeg = 0.0; state.chord = 1.0;
+        sliderM.value = "2.0"; sliderAlpha.value = "0.0"; sliderChord.value = "1.0";
+        updateAll();
+      });
+      el("btnLoadOptimal").addEventListener("click", () => {
+        const opt = evaluateOptimizer();
+        if (opt.optPt) { state.tcPct = opt.optPt.tcPct; updateAll(); }
+        el("simulator").scrollIntoView({ behavior: "smooth" });
+      });
+
+      // Accessibility Toolbar
+      el("btnSimpleView").addEventListener("click", () => {
+        const on = document.body.classList.toggle("simple-view");
+        el("btnSimpleView").setAttribute("aria-pressed", String(on));
+        el("simpleViewText").textContent = on ? "Technical View" : "Simple View";
+      });
+      el("btnHighContrast").addEventListener("click", () => {
+        const on = document.body.classList.toggle("high-contrast");
+        el("btnHighContrast").setAttribute("aria-pressed", String(on));
+      });
+      el("btnLargeText").addEventListener("click", () => {
+        const on = document.body.classList.toggle("large-text");
+        el("btnLargeText").setAttribute("aria-pressed", String(on));
+      });
+      el("btnPauseFlow").addEventListener("click", () => {
+        state.flowPaused = !state.flowPaused;
+        el("btnPauseFlow").setAttribute("aria-pressed", String(state.flowPaused));
+        el("pauseFlowText").textContent = state.flowPaused ? "Play Flow" : "Pause Flow";
+      });
+
+      // Interactive chart clicking/dragging
+      bindChartClick(tradeoffCanvas, 56, 544);
+      bindChartClick(scoreCanvas, 56, 568);
+
+      window.addEventListener("resize", updateAll);
+
+      // Start
+      updateAll();
+      requestAnimationFrame(animate);
+    })();
+  </script>
+</body>
+</html>
